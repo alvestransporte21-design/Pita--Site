@@ -794,6 +794,8 @@ function atualizaAvancar(){
   const av=el.querySelector('[data-nav="1"]'); if(av) av.disabled=!pode(ETAPAS[E.etapa]);
 }
 const endCompleto = a => !!(a.rua.trim()&&a.num.trim()&&a.bairro.trim()&&a.cidade);
+// para traçar a rota basta a rua, o bairro e a cidade (o CEP já preenche os três); o número só deixa o pino exato
+const endLocalizavel = a => !!(a.rua.trim()&&a.bairro.trim()&&a.cidade);
 function okAcesso(p){
   const t=E[p+"Tipo"]; if(!t) return false;
   if(t==="sobrado") return (+E[p+"Degraus"]||0)>0;
@@ -831,7 +833,7 @@ function telaServico(){
 }
 
 /* ---------------- 2. endereços e rota ---------------- */
-const textoEnd = a => `${a.rua}, ${a.num} - ${a.bairro}, ${a.cidade} - RJ`;
+const textoEnd = a => `${a.rua}${a.num.trim()?", "+a.num.trim():""} - ${a.bairro}, ${a.cidade} - RJ`;
 const linkGoogle = () => `https://www.google.com/maps/dir/?api=1&origin=${enc(textoEnd(E.o))}&destination=${enc(textoEnd(E.d))}&travelmode=driving`;
 let estadoRota = "incompleto", tRota = null, rotaTok = 0, mapa = null, camada = null;
 
@@ -874,7 +876,7 @@ function invalidaRota(){
 }
 function agendaRota(ms){
   clearTimeout(tRota);
-  if(endCompleto(E.o)&&endCompleto(E.d)){ estadoRota="pendente"; tRota=setTimeout(calculaRota,ms??1400); }
+  if(endLocalizavel(E.o)&&endLocalizavel(E.d)){ estadoRota="pendente"; tRota=setTimeout(calculaRota,ms??1000); }
   else estadoRota="incompleto";
   pintaRotaInfo();
 }
@@ -883,7 +885,7 @@ async function geocodifica(a){
   const base="https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br";
   const uf="&state="+enc("Rio de Janeiro");
   const tent=[
-    `&street=${enc(a.num.trim()+" "+a.rua.trim())}&city=${enc(a.cidade)}${uf}`,
+    a.num.trim() ? `&street=${enc(a.num.trim()+" "+a.rua.trim())}&city=${enc(a.cidade)}${uf}` : null,
     `&street=${enc(a.rua.trim())}&city=${enc(a.cidade)}${uf}`,
     a.cep.replace(/\D/g,"").length===8 ? `&postalcode=${enc(a.cep)}&city=${enc(a.cidade)}` : null,
     `&q=${enc(a.bairro.trim()+", "+a.cidade+", Rio de Janeiro")}`
@@ -910,7 +912,7 @@ function haversine(a,b){
 }
 async function calculaRota(){
   const tok=++rotaTok;
-  if(!(endCompleto(E.o)&&endCompleto(E.d))) return;
+  if(!(endLocalizavel(E.o)&&endLocalizavel(E.d))) return;
   estadoRota="buscando"; pintaRotaInfo();
   try{
     let geocodificou=false;
@@ -977,11 +979,12 @@ function pintaRotaInfo(){
   ["o","d"].forEach(p=>{
     const m=document.getElementById(p+"Msg"); if(!m||!E.rota||E[p].nivel==null) return;
     if(E[p].nivel>=2){ m.className="end-msg alerta"; m.textContent="Não achamos o número exato no mapa: o pino ficou na região do "+(E[p].nivel===2?"CEP":"bairro")+". Confira a rota no Google Maps."; }
+    else if(!E[p].num.trim()){ m.className="end-msg alerta"; m.textContent="✓ Rua localizada pelo CEP. Coloque o número para o pino ficar no ponto exato."; }
     else { m.className="end-msg ok"; m.textContent="✓ Endereço localizado no mapa"; }
   });
   const tentar=`<button type="button" class="btn btn-fan" data-acao="rota">Tentar de novo</button>`;
   let h="";
-  if(estadoRota==="incompleto") h=`<p class="dica">Preencha rua, número, bairro e cidade dos dois endereços. A rota aparece no mapa sozinha.</p>`;
+  if(estadoRota==="incompleto") h=`<p class="dica">Digite o CEP de origem e o de destino. A rota aparece no mapa na hora. Sem CEP? Preencha rua, bairro e cidade.</p>`;
   else if(estadoRota==="pendente"||estadoRota==="buscando") h=`<p class="dica carregando">Localizando os endereços e traçando a rota…</p>`;
   else if(estadoRota.startsWith("nao_achou")){
     const qual=estadoRota.endsWith("o")?"de origem":"de destino";
@@ -993,6 +996,7 @@ function pintaRotaInfo(){
     const min=Math.max(1,Math.round(E.rota.min));
     h=`<div class="rota-km"><span>🛣️ <b class="tnum">${km} km</b> de carro</span><span>⏱️ cerca de <b class="tnum">${min} min</b></span></div>
     ${E.rota.reta?`<p class="dica">Distância aproximada: não conseguimos traçar o caminho pelas ruas agora.</p>`:""}
+    ${!E.o.num.trim()||!E.d.num.trim()?`<p class="dica">Falta o número ${!E.o.num.trim()&&!E.d.num.trim()?"dos dois endereços":!E.o.num.trim()?"da origem":"do destino"} para continuar. A rota se ajusta sozinha quando você preencher.</p>`:""}
     <div><a class="btn btn-fan" href="${linkGoogle()}" target="_blank" rel="noopener">🗺️ Conferir a rota no Google Maps</a></div>
     <button type="button" class="chk confirma" aria-pressed="${E.endOk}" data-bool="endOk">
       <span class="bx">✓</span><div><b>Os endereços de origem e destino estão certos</b><small>Se o pino ou a rota estiverem no lugar errado, corrija a rua ou o número acima.</small></div></button>`;
@@ -1022,7 +1026,7 @@ async function buscaCep(p,cep){
     if(m){ m.className="end-msg ok"; m.textContent=j.logradouro?"✓ Rua encontrada pelo CEP. Agora é só o número.":"✓ Cidade encontrada. Esse CEP é geral: preencha a rua e o número."; }
     const alvo=document.getElementById(j.logradouro?p+"Num":p+"Rua");
     if(alvo&&!alvo.value) alvo.focus();
-    salvar(); invalidaRota(); agendaRota();
+    salvar(); invalidaRota(); agendaRota(250);
   }catch(e){
     if(m){ m.className="end-msg alerta"; m.textContent="Não conseguimos consultar o CEP agora. Preencha a rua à mão."; }
   }
@@ -1366,9 +1370,9 @@ function render(){
   const telas={servico:telaServico,trajeto:telaTrajeto,acesso:telaAcesso,itens:telaItens,extras:telaExtras,data:telaData,contato:telaContato};
   el.innerHTML=telas[nome]();
   if(nome==="trajeto"){
-    estadoRota=E.rota?"ok":(endCompleto(E.o)&&endCompleto(E.d)?"pendente":"incompleto");
+    estadoRota=E.rota?"ok":(endLocalizavel(E.o)&&endLocalizavel(E.d)?"pendente":"incompleto");
     desenhaMapa(); pintaRotaInfo();
-    if(!E.rota&&endCompleto(E.o)&&endCompleto(E.d)) agendaRota(300);
+    if(!E.rota&&endLocalizavel(E.o)&&endLocalizavel(E.d)) agendaRota(300);
   }
   const fim=E.enviado&&nome==="contato";
   document.getElementById("passoNome").textContent=fim?"Formulário enviado":NOMES[nome];
