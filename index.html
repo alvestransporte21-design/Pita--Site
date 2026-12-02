@@ -83,12 +83,22 @@ img{max-width:100%}
 .selo{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--ink-muted)}
 
 /* vídeo de depoimento */
-.dep-video{border-radius:var(--radius-lg);padding:14px;background:var(--vermelho);box-shadow:0 14px 34px rgba(227,20,28,.28)}
-.dep-video .tela{position:relative;aspect-ratio:9/16;max-height:520px;border-radius:var(--radius-md);overflow:hidden;background:#0A0A0B;display:grid;place-items:center}
+.dep-video{width:min(100%,330px);justify-self:center;border-radius:var(--radius-lg);padding:10px;background:var(--vermelho);box-shadow:0 14px 34px rgba(227,20,28,.28)}
+.dep-video .tela{position:relative;width:100%;max-width:100%;aspect-ratio:9/16;border-radius:var(--radius-md);overflow:hidden;background:#0A0A0B;display:grid;place-items:center}
 .dep-video video{width:100%;height:100%;object-fit:cover;display:block}
 .dep-video .vazio{display:grid;gap:10px;place-items:center;text-align:center;padding:24px;color:rgba(255,255,255,.82);font-size:14px}
 .dep-video .play{width:62px;height:62px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);display:grid;place-items:center;font-size:22px;color:#fff}
-.dep-video .leg{display:flex;align-items:center;gap:8px;margin-top:12px;color:#fff;font-size:13.5px;font-weight:700}
+/* player de depoimentos: começa sozinho, sem controles na tela */
+.dep-video video{cursor:pointer}
+.dep-seg{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:5px;z-index:2}
+.dep-seg button{flex:1;height:14px;padding:5px 0;border:0;background:transparent;cursor:pointer}
+.dep-seg button i{display:block;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
+.dep-seg button i b{display:block;height:100%;width:0;background:#fff}
+.dep-som{position:absolute;z-index:2;right:10px;top:30px;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:8px 13px;background:rgba(0,0,0,.62);color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer;backdrop-filter:blur(4px);white-space:nowrap}
+.dep-som.mini{padding:0;width:38px;height:38px;justify-content:center;font-size:16px}
+.dep-som:focus-visible,.dep-seg button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.dep-pausa{position:absolute;inset:0;display:grid;place-items:center;z-index:1;pointer-events:none}
+.dep-pausa span{width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;color:#fff;font-size:24px}
 .dep-video .leg b{font-weight:800}
 .dep-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .dep-nav button{flex:1 1 0;min-width:0;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:800;line-height:1.2;padding:8px 10px;border-radius:999px;cursor:pointer}
@@ -393,7 +403,6 @@ input[type=number]{width:100%;font:inherit;font-size:15.5px;color:var(--ink);bac
       </div>
       <div class="dep-video">
         <div class="tela" id="telaVideo"></div>
-        <div class="leg">🎥 <b>Depoimento de cliente</b> · como foi a mudança</div>
       </div>
     </div>
   </section>
@@ -772,32 +781,62 @@ function montaVideo(){
       'Em breve, uma cliente contando como foi a mudança.</div></div>';
     return;
   }
+  // O navegador só deixa um vídeo começar sozinho se estiver sem som.
+  // Então ele começa mudo, com a legenda, e o som liga no primeiro toque da pessoa na página.
   const v = document.createElement("video");
-  v.controls = true; v.playsInline = true; v.preload = "metadata";
+  v.muted = true; v.defaultMuted = true; v.autoplay = true; v.playsInline = true; v.preload = "auto";
+  v.setAttribute("muted",""); v.setAttribute("playsinline",""); v.setAttribute("webkit-playsinline","");
   t.appendChild(v);
-  const caixa = t.parentElement;
-  const leg = caixa.querySelector(".leg");
-  const nav = document.createElement("div"); nav.className = "dep-nav";
-  let atual = 0;
-  function abre(i, tocar){
+  const seg = document.createElement("div"); seg.className = "dep-seg";
+  seg.innerHTML = L.map((d,i)=>`<button type="button" aria-label="Depoimento ${i+1}: ${d.nome||""}"><i><b></b></i></button>`).join("");
+  if(L.length > 1) t.appendChild(seg);
+  const som = document.createElement("button"); som.type = "button"; som.className = "dep-som";
+  t.appendChild(som);
+  const pausa = document.createElement("div"); pausa.className = "dep-pausa"; pausa.hidden = true; pausa.innerHTML = "<span>▶</span>";
+  t.appendChild(pausa);
+  let atual = 0, comSom = false, pausadoPelaPessoa = false, naTela = true;
+  const barras = [...seg.querySelectorAll("b")];
+  function pintaSom(){
+    som.classList.toggle("mini", comSom);
+    som.innerHTML = comSom ? "🔊" : "🔇 Toque para ouvir";
+    som.setAttribute("aria-label", comSom ? "Tirar o som" : "Ligar o som");
+  }
+  function toca(){ if(pausadoPelaPessoa||!naTela) return; const p=v.play(); if(p&&p.catch) p.catch(()=>{ if(!v.muted){ v.muted=true; comSom=false; pintaSom(); v.play().catch(()=>{}); } }); }
+  function abre(i){
     atual = i; const d = L[i];
     v.src = d.src;
     if(d.poster) v.poster = d.poster; else v.removeAttribute("poster");
-    nav.querySelectorAll("button").forEach((btn,k)=>btn.classList.toggle("on", k===i));
-    if(leg && d.nome) leg.innerHTML = '🎥 <b>'+d.nome+'</b> · '+(d.leg||"");
-    if(tocar){ const p = v.play(); if(p && p.catch) p.catch(()=>{}); }
+    barras.forEach((b,k)=>b.style.width = k<i ? "100%" : "0");
+    toca();
   }
-  if(L.length > 1){
-    L.forEach((d,i)=>{
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.textContent = d.nome || ("Depoimento "+(i+1));
-      btn.addEventListener("click", ()=>abre(i, true));
-      nav.appendChild(btn);
-    });
-    caixa.appendChild(nav);
-    v.addEventListener("ended", ()=>{ if(atual < L.length-1) abre(atual+1, true); });
+  function ligaSom(){
+    if(comSom) return;
+    comSom = true; v.muted = false; pintaSom();
+    if(v.currentTime > 3 && atual===0 && v.currentTime < v.duration-1) v.currentTime = 0;   // quem acabou de ligar o som ouve desde o começo
+    pausadoPelaPessoa = false; toca();
+    evento("VideoSom", { depoimento: L[atual].nome || atual+1 });
   }
-  abre(0, false);
+  v.addEventListener("timeupdate", ()=>{ if(barras[atual] && v.duration) barras[atual].style.width = (v.currentTime/v.duration*100)+"%"; });
+  v.addEventListener("ended", ()=>abre((atual+1) % L.length));
+  v.addEventListener("play", ()=>{ pausa.hidden = true; });
+  v.addEventListener("pause", ()=>{ pausa.hidden = !pausadoPelaPessoa; });
+  som.addEventListener("click", ev=>{ ev.stopPropagation(); if(comSom){ comSom=false; v.muted=true; pintaSom(); } else ligaSom(); });
+  v.addEventListener("click", ()=>{
+    if(!comSom){ ligaSom(); return; }
+    if(v.paused){ pausadoPelaPessoa=false; toca(); } else { pausadoPelaPessoa=true; v.pause(); }
+  });
+  seg.addEventListener("click", ev=>{ const b=ev.target.closest("button"); if(!b) return; ev.stopPropagation();
+    pausadoPelaPessoa=false; abre([...seg.children].indexOf(b)); });
+  // primeiro toque, clique ou tecla em qualquer lugar da página liga o som
+  const primeiro = ev=>{
+    if(ev.target.closest && ev.target.closest(".dep-video")) return;
+    ["pointerdown","keydown","touchend"].forEach(t=>document.removeEventListener(t,primeiro,true));
+    if(naTela && !v.paused) ligaSom();
+  };
+  ["pointerdown","keydown","touchend"].forEach(t=>document.addEventListener(t,primeiro,true));
+  // pausa quando sai da tela, para não gastar internet, e volta quando aparece
+  try{ new IntersectionObserver(es=>es.forEach(e=>{ naTela=e.isIntersecting; if(naTela) toca(); else v.pause(); }),{threshold:0.35}).observe(t); }catch(e){}
+  pintaSom(); abre(0);
 }
 
 /* ---------------- cálculo interno (não aparece para o cliente) ---------------- */
