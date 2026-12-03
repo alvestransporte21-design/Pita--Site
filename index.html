@@ -104,6 +104,26 @@ img{max-width:100%}
 .dep-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .dep-nav button{flex:1 1 0;min-width:0;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:800;line-height:1.2;padding:8px 10px;border-radius:999px;cursor:pointer}
 .dep-nav button.on{background:#fff;color:#C8101A;border-color:#fff}
+.dep-video .tela{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dep-video .tela video.dep-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .7s ease}
+.dep-video .tela video.dep-v.on{opacity:1}
+.dep-som,.dep-seguir{position:absolute;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.62);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;z-index:2}
+.dep-som{top:12px;font-weight:800;animation:depPulso 1.8s ease-in-out infinite}
+.dep-video .tela .dep-som,.dep-video .tela .dep-seguir{right:auto;display:block;border:0}
+.com-som .dep-som,.dep-video .tela.com-som .dep-som{display:none}
+.dep-mudo{position:absolute;right:10px;bottom:14px;z-index:3;width:38px;height:38px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:16px;display:none;place-items:center;cursor:pointer;padding:0}
+.com-som .dep-mudo{display:grid}
+.dep-mudo:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.dep-seguir{top:12px;opacity:0;transform:translate(-50%,-6px);transition:opacity .5s ease,transform .5s ease}
+.dep-seguir b{font-weight:800}
+.fim .dep-seguir{opacity:1;transform:translate(-50%,0)}
+.fim:not(.com-som) .dep-seguir{top:52px}
+.dep-video .tela .dep-pausa{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center;font-size:24px;padding-left:4px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:2}
+.pausado .dep-pausa,.dep-video .tela.pausado .dep-pausa{opacity:1}
+.dep-barra{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.22);pointer-events:none;z-index:2}
+.dep-barra i{display:block;height:100%;width:0;background:#fff;transition:width .25s linear}
+@keyframes depPulso{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.dep-som{animation:none}.dep-video .tela video.dep-v,.dep-seguir{transition:none}}
 
 /* ---------- calculadora ---------- */
 .calc{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow);overflow:hidden}
@@ -389,7 +409,7 @@ input[type=number]{width:100%;font:inherit;font-size:15.5px;color:var(--ink);bac
     <div class="wrap hero-in">
       <div>
         <span class="rotulo">São Gonçalo · Niterói · Maricá</span>
-        <h1 style="margin-top:14px">Receba o orçamento da sua mudança <em>no WhatsApp</em>, sem ligação.</h1>
+        <h1 style="margin-top:14px">Receba o orçamento da sua mudança <em>no WhatsApp</em>, sem enrolação.</h1>
         <p class="hero-sub">Monte a lista dos seus móveis, diga de onde para onde, escolha o dia na agenda e envie tudo pelo WhatsApp. A gente responde com o orçamento, com e sem ajudante.</p>
         <div class="hero-cta">
           <a class="btn btn-pri" href="#orcamento">Montar minha mudança</a>
@@ -527,9 +547,9 @@ const CONFIG = {
     src: "",        // (compatibilidade) — os depoimentos ficam na lista abaixo
     poster: "",
     lista: [        // ordem de exibição no site
-      { src: "PITA_depoimento_bianca.mp4",   poster: "PITA_depoimento_bianca_poster.jpg",   nome: "Bianca",              leg: "3ª mudança com a Pita em menos de 1 ano" },
-      { src: "PITA_depoimento_v1.mp4",       poster: "PITA_depoimento_v1_poster.jpg",       nome: "Mudança no temporal", leg: "“Simplesmente fantástico”" },
-      { src: "PITA_depoimento_patricia.mp4", poster: "PITA_depoimento_patricia_poster.jpg", nome: "Patrícia",            leg: "Caminhão aberto, carga protegida" }
+      { src: "PITA_depoimento_bianca_limpo.mp4",   poster: "PITA_depoimento_bianca_limpo_poster.jpg",   nome: "Bianca",              leg: "3ª mudança com a Pita em menos de 1 ano" },
+      { src: "PITA_depoimento_chuva.mp4",          poster: "PITA_depoimento_chuva_poster.jpg",          nome: "Mudança no temporal", leg: "Carga protegida debaixo de chuva forte" },
+      { src: "PITA_depoimento_patricia_limpo.mp4", poster: "PITA_depoimento_patricia_limpo_poster.jpg", nome: "Patrícia",            leg: "Caminhão aberto e nada caiu" }
     ]
   },
   caminhao: {
@@ -782,62 +802,122 @@ function montaVideo(){
       'Em breve, uma cliente contando como foi a mudança.</div></div>';
     return;
   }
-  // O navegador só deixa um vídeo começar sozinho se estiver sem som.
-  // Então ele começa mudo, com a legenda, e o som liga no primeiro toque da pessoa na página.
-  const v = document.createElement("video");
-  v.muted = true; v.defaultMuted = true; v.autoplay = true; v.playsInline = true; v.preload = "auto";
-  v.setAttribute("muted",""); v.setAttribute("playsinline",""); v.setAttribute("webkit-playsinline","");
-  t.appendChild(v);
-  const seg = document.createElement("div"); seg.className = "dep-seg";
-  seg.innerHTML = L.map((d,i)=>`<button type="button" aria-label="Depoimento ${i+1}: ${d.nome||""}"><i><b></b></i></button>`).join("");
-  if(L.length > 1) t.appendChild(seg);
-  const som = document.createElement("button"); som.type = "button"; som.className = "dep-som";
-  t.appendChild(som);
-  const pausa = document.createElement("div"); pausa.className = "dep-pausa"; pausa.hidden = true; pausa.innerHTML = "<span>▶</span>";
-  t.appendChild(pausa);
-  let atual = 0, comSom = false, pausadoPelaPessoa = false, naTela = true;
-  const barras = [...seg.querySelectorAll("b")];
-  function pintaSom(){
-    som.classList.toggle("mini", comSom);
-    som.innerHTML = comSom ? "🔊" : "🔇 Toque para ouvir";
-    som.setAttribute("aria-label", comSom ? "Tirar o som" : "Ligar o som");
+  function criaVideo(){
+    const v = document.createElement("video");
+    v.muted = true; v.defaultMuted = true; v.setAttribute("muted", "");
+    v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", "");
+    v.preload = "auto"; v.className = "dep-v";
+    t.appendChild(v); return v;
   }
-  function toca(){ if(pausadoPelaPessoa||!naTela) return; const p=v.play(); if(p&&p.catch) p.catch(()=>{ if(!v.muted){ v.muted=true; comSom=false; pintaSom(); v.play().catch(()=>{}); } }); }
-  function abre(i){
-    atual = i; const d = L[i];
-    v.src = d.src;
+  const V = [criaVideo(), criaVideo()];        // dois vídeos empilhados para o fade cruzado
+  let ativo = 0;                               // índice em V do vídeo visível
+  const som = document.createElement("div"); som.className = "dep-som"; som.textContent = "🔊 Toque para ativar o som";
+  const seguir = document.createElement("div"); seguir.className = "dep-seguir";
+  const pausa = document.createElement("div"); pausa.className = "dep-pausa"; pausa.textContent = "▶";
+  const barra = document.createElement("div"); barra.className = "dep-barra"; barra.innerHTML = "<i></i>";
+  const mudo = document.createElement("button"); mudo.type = "button"; mudo.className = "dep-mudo"; mudo.setAttribute("aria-label", "Tirar o som"); mudo.textContent = "🔊";
+  [som, seguir, pausa, barra, mudo].forEach(el=>t.appendChild(el));
+  t.setAttribute("role", "button"); t.setAttribute("tabindex", "0");
+  t.setAttribute("aria-label", "Depoimentos em vídeo. Toque para ativar o som.");
+  const caixa = t.parentElement;
+  const leg = caixa.querySelector(".leg");
+  const nav = document.createElement("div"); nav.className = "dep-nav";
+  let atual = 0, comSom = false, pausadoPeloUsuario = false, visivel = true, trocando = false;
+  const vis = ()=>V[ativo], oculto = ()=>V[1 - ativo];
+  function toca(v){
+    if(!visivel) return;
+    const p = v.play();
+    if(p && p.catch) p.catch(()=>{ if(!v.muted){ v.muted = true; comSom = false; t.classList.remove("com-som"); v.play().catch(()=>{}); } });
+  }
+  function carrega(v, i){
+    const d = L[i];
+    if(v.dataset.i !== String(i)){ v.src = d.src; v.dataset.i = String(i); }
     if(d.poster) v.poster = d.poster; else v.removeAttribute("poster");
-    barras.forEach((b,k)=>b.style.width = k<i ? "100%" : "0");
-    toca();
   }
-  function ligaSom(){
-    if(comSom) return;
-    comSom = true; v.muted = false; pintaSom();
-    if(v.currentTime > 3 && atual===0 && v.currentTime < v.duration-1) v.currentTime = 0;   // quem acabou de ligar o som ouve desde o começo
-    pausadoPelaPessoa = false; toca();
-    evento("VideoSom", { depoimento: L[atual].nome || atual+1 });
+  function marca(i){
+    nav.querySelectorAll("button").forEach((btn,k)=>btn.classList.toggle("on", k===i));
+    const d = L[i];
+    if(leg && d.nome) leg.innerHTML = '🎥 <b>'+d.nome+'</b> · '+(d.leg||"");
   }
-  v.addEventListener("timeupdate", ()=>{ if(barras[atual] && v.duration) barras[atual].style.width = (v.currentTime/v.duration*100)+"%"; });
-  v.addEventListener("ended", ()=>abre((atual+1) % L.length));
-  v.addEventListener("play", ()=>{ pausa.hidden = true; });
-  v.addEventListener("pause", ()=>{ pausa.hidden = !pausadoPelaPessoa; });
-  som.addEventListener("click", ev=>{ ev.stopPropagation(); if(comSom){ comSom=false; v.muted=true; pintaSom(); } else ligaSom(); });
-  v.addEventListener("click", ()=>{
-    if(!comSom){ ligaSom(); return; }
-    if(v.paused){ pausadoPelaPessoa=false; toca(); } else { pausadoPelaPessoa=true; v.pause(); }
+  function preparaProximo(){
+    if(L.length < 2) return;
+    const prox = (atual + 1) % L.length;
+    carrega(oculto(), prox);
+    seguir.innerHTML = 'A seguir: <b>'+(L[prox].nome || "próximo depoimento")+'</b>';
+  }
+  // troca com fade cruzado (0,7 s)
+  function vaiPara(i){
+    if(trocando) return;
+    if(i === atual && vis().dataset.i === String(i)){ vis().currentTime = 0; toca(vis()); return; }
+    trocando = true;
+    const novo = oculto(), velho = vis();
+    carrega(novo, i);
+    novo.currentTime = 0; novo.muted = !comSom;
+    toca(novo);
+    novo.classList.add("on"); velho.classList.remove("on");
+    t.classList.remove("fim");
+    ativo = 1 - ativo; atual = i; pausadoPeloUsuario = false;
+    marca(i);
+    setTimeout(()=>{ velho.pause(); trocando = false; preparaProximo(); }, 800);
+  }
+  V.forEach((v, k)=>{
+    v.addEventListener("timeupdate", ()=>{
+      if(k !== ativo || !v.duration) return;
+      barra.firstChild.style.width = (v.currentTime / v.duration * 100) + "%";
+      t.classList.toggle("fim", L.length > 1 && v.duration - v.currentTime < 3);
+      if(L.length > 1 && v.duration - v.currentTime < 0.35) vaiPara((atual + 1) % L.length);
+    });
+    v.addEventListener("ended", ()=>{ if(k === ativo) vaiPara((atual + 1) % L.length); });
+    v.addEventListener("play", ()=>{ if(k === ativo) t.classList.remove("pausado"); });
+    v.addEventListener("pause", ()=>{ if(k === ativo && pausadoPeloUsuario) t.classList.add("pausado"); });
   });
-  seg.addEventListener("click", ev=>{ const b=ev.target.closest("button"); if(!b) return; ev.stopPropagation();
-    pausadoPelaPessoa=false; abre([...seg.children].indexOf(b)); });
-  // primeiro toque, clique ou tecla em qualquer lugar da página liga o som
+  if(L.length === 1) V[0].loop = true;
+  function ligaSom(doComeco){
+    comSom = true; t.classList.add("com-som");
+    t.setAttribute("aria-label", "Depoimentos em vídeo. Toque para pausar.");
+    mudo.textContent = "🔊"; mudo.setAttribute("aria-label", "Tirar o som");
+    V.forEach(v=>{ v.muted = false; });
+    const o = oculto(); const p = o.play(); if(p && p.then) p.then(()=>o.pause()).catch(()=>{});   // libera o som do 2º vídeo (iPhone)
+    if(doComeco) vis().currentTime = 0;
+    pausadoPeloUsuario = false; toca(vis());
+  }
+  mudo.addEventListener("click", ev=>{
+    ev.stopPropagation();
+    const agoraMudo = !vis().muted;
+    V.forEach(v=>{ v.muted = agoraMudo; }); comSom = !agoraMudo;
+    mudo.textContent = agoraMudo ? "🔇" : "🔊";
+    mudo.setAttribute("aria-label", agoraMudo ? "Ligar o som" : "Tirar o som");
+  });
+  // primeiro toque/clique/tecla em qualquer lugar da página liga o som (sem reiniciar o vídeo)
   const primeiro = ev=>{
-    if(ev.target.closest && ev.target.closest(".dep-video")) return;
-    ["pointerdown","keydown","touchend"].forEach(t=>document.removeEventListener(t,primeiro,true));
-    if(naTela && !v.paused) ligaSom();
+    if(ev.target && ev.target.closest && ev.target.closest(".dep-video")) return;
+    ["pointerdown","keydown"].forEach(n=>document.removeEventListener(n, primeiro, true));
+    if(!comSom && visivel) ligaSom(false);
   };
-  ["pointerdown","keydown","touchend"].forEach(t=>document.addEventListener(t,primeiro,true));
-  // pausa quando sai da tela, para não gastar internet, e volta quando aparece
-  try{ new IntersectionObserver(es=>es.forEach(e=>{ naTela=e.isIntersecting; if(naTela) toca(); else v.pause(); }),{threshold:0.35}).observe(t); }catch(e){}
-  pintaSom(); abre(0);
+  ["pointerdown","keydown"].forEach(n=>document.addEventListener(n, primeiro, true));
+  function tocar(){
+    if(!comSom){ ligaSom(true); return; }
+    const v = vis();
+    if(v.paused){ pausadoPeloUsuario = false; toca(v); } else { pausadoPeloUsuario = true; v.pause(); }
+  }
+  t.addEventListener("click", tocar);
+  t.addEventListener("keydown", e=>{ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); tocar(); } });
+  if(L.length > 1){
+    L.forEach((d,i)=>{
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.textContent = d.nome || ("Depoimento "+(i+1));
+      btn.addEventListener("click", ()=>vaiPara(i));
+      nav.appendChild(btn);
+    });
+    caixa.appendChild(nav);
+  }
+  if("IntersectionObserver" in window){
+    new IntersectionObserver(es=>es.forEach(e=>{
+      visivel = e.isIntersecting;
+      if(visivel){ if(!pausadoPeloUsuario) toca(vis()); } else { V.forEach(v=>v.pause()); }
+    }), { threshold: 0.35 }).observe(t);
+  }
+  carrega(V[0], 0); V[0].classList.add("on"); marca(0); preparaProximo(); toca(V[0]);
 }
 
 /* ---------------- cálculo interno (não aparece para o cliente) ---------------- */
