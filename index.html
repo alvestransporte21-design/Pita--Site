@@ -50,7 +50,8 @@ img{max-width:100%}
 .nav{display:none;gap:6px;margin-left:auto;font-size:14px;font-weight:600}
 .nav a{text-decoration:none;color:rgba(255,255,255,.85);background:rgba(255,255,255,.14);border-radius:var(--radius-pill);padding:8px 16px;white-space:nowrap}
 .nav a:hover{background:rgba(255,255,255,.26);color:#fff}
-.topo .btn{margin-left:auto}
+.topo .btn{margin-left:auto;white-space:nowrap}
+@media(max-width:420px){.topo .btn{padding:10px 14px;font-size:14px}}
 .nav+.btn{margin-left:0}
 @media(min-width:960px){.nav{display:flex}}
 .tarja{background:var(--brand-red);color:#fff;overflow:hidden;white-space:nowrap;border-block:1px solid rgba(0,0,0,.25)}
@@ -399,7 +400,7 @@ input[type=number]{width:100%;font:inherit;font-size:15.5px;color:var(--ink);bac
       <a href="#area">Onde atendemos</a>
       <a href="#duvidas">Dúvidas</a>
     </nav>
-    <a class="btn btn-zap" id="zapTopo" href="#orcamento">Falar no WhatsApp</a>
+    <a class="btn btn-pri" href="#orcamento">Orçamento grátis</a>
   </div>
   <div class="tarja"><div class="tarja-tr" id="tarja"></div></div>
 </header>
@@ -409,7 +410,7 @@ input[type=number]{width:100%;font:inherit;font-size:15.5px;color:var(--ink);bac
     <div class="wrap hero-in">
       <div>
         <span class="rotulo">São Gonçalo · Niterói · Maricá</span>
-        <h1 style="margin-top:14px">Receba o orçamento da sua mudança <em>no WhatsApp</em>, sem enrolação.</h1>
+        <h1 style="margin-top:14px">Preencha e receba seu orçamento <em>grátis</em>, rápido e sem enrolação.</h1>
         <p class="hero-sub">Monte a lista dos seus móveis, diga de onde para onde, escolha o dia na agenda e envie tudo pelo WhatsApp. A gente responde com o orçamento, com e sem ajudante.</p>
         <div class="hero-cta">
           <a class="btn btn-pri" href="#orcamento">Montar minha mudança</a>
@@ -515,7 +516,6 @@ input[type=number]{width:100%;font:inherit;font-size:15.5px;color:var(--ink);bac
       <p>Leva poucos minutos e o orçamento chega no seu WhatsApp.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px">
         <a class="btn btn-pri" href="#orcamento">Montar minha mudança</a>
-        <a class="btn btn-zap" id="zapFim" href="#orcamento">Chamar no WhatsApp</a>
       </div>
     </div>
   </section>
@@ -530,7 +530,6 @@ input[type=number]{width:100%;font:inherit;font-size:15.5px;color:var(--ink);bac
   </div>
 </footer>
 
-<a class="zap-flut" id="zapFlut" href="#orcamento" aria-label="Falar no WhatsApp">💬 WhatsApp</a>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -1750,18 +1749,13 @@ el.addEventListener("input",ev=>{
   if(n.id==="dataDepois"){ E.dataDepois=n.value; salvar(); atualizaAvancar(); }
 });
 
-["zapTopo","zapHero","zapFim","zapFlut"].forEach(id=>{
+["zapHero"].forEach(id=>{
   const a=document.getElementById(id); if(!a) return;
   a.href="https://wa.me/"+CONFIG.marca.whatsapp+"?text="+encodeURIComponent("Olá! Vim pelo site da "+CONFIG.marca.nome+" e quero um orçamento de mudança.");
   a.target="_blank"; a.rel="noopener";
 });
 document.getElementById("zapTexto").textContent=CONFIG.marca.whatsappExibicao;
 document.getElementById("ano").textContent=new Date().getFullYear();
-// esconde o botão flutuante do WhatsApp enquanto o formulário está na tela, para não cobrir os botões
-try{
-  const flut=document.getElementById("zapFlut"), calcBox=document.querySelector(".calc");
-  new IntersectionObserver(es=>es.forEach(e=>flut.classList.toggle("escondido",e.isIntersecting)),{threshold:0.05}).observe(calcBox);
-}catch(e){}
 // ---------- aviso de saída: aparece uma vez por visita quando a pessoa tenta sair ----------
 (function(){
   const CHAVE="pita_saida_mostrado", inicio=Date.now();
