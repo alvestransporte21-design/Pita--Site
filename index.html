@@ -401,7 +401,7 @@ input[type=number]{width:100%;font:inherit;font-size:15.5px;color:var(--ink);bac
 <!-- Meta Pixel: cole o ID do pixel entre as aspas de PIXEL_ID (Gerenciador de Eventos > Fontes de dados) -->
 <script>
 (function(){
-  var PIXEL_ID = "";
+  var PIXEL_ID = "2193019691297580";
   if(!PIXEL_ID) return;
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
   if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
@@ -1400,14 +1400,6 @@ function telaItens(){
   h+=`<div class="resumo-vol" id="resumoVol">${resumoVolHTML(vol,totalItens)}</div>
   <p class="dica" style="margin-top:8px">As medidas de cada móvel são médias, não exatas. Por isso quem confirma quantas viagens o caminhão vai fazer é a nossa equipe, no orçamento.</p>`;
   if(vol>24) h+=`<div class="aviso info" style="margin-top:14px">🧭<div><b>Mudança de grande porte</b>Nesse volume a gente costuma fazer uma vistoria gratuita antes de fechar, para confirmar o tamanho da carga.</div></div>`;
-  h+=`<div class="bongo" style="margin-top:20px">
-    <img src="${FOTO_BONGO}" alt="Carroceria do Kia Bongo K2500 com as medidas: 2,80 m de comprimento, 1,60 m de largura e 15 cm de altura das laterais">
-    <div>
-      <h4>🚚 Nosso caminhão é um ${C.nome}</h4>
-      <p>A carroceria tem <strong>${C.comprimento.toLocaleString("pt-BR")} m de comprimento</strong> por <strong>${C.largura.toLocaleString("pt-BR")} m de largura</strong>, com laterais de <strong>${Math.round(C.altura*100)} cm</strong>. Com essas medidas e a sua lista, nossa equipe calcula quantas viagens são necessárias e te passa no orçamento.</p>
-      <div class="medidas"><span>Comprimento ${C.comprimento.toLocaleString("pt-BR")} m</span><span>Largura ${C.largura.toLocaleString("pt-BR")} m</span><span>Laterais ${Math.round(C.altura*100)} cm</span></div>
-    </div>
-  </div>`;
   return h+navRodape();
 }
 function resumoVolHTML(vol,totalItens){
