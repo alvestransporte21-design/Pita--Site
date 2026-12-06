@@ -1876,7 +1876,8 @@ el.addEventListener("click",ev=>{
     E.enviado=true; render();
     const yo=document.getElementById("orcamento").getBoundingClientRect().top+window.scrollY-80;
     window.scrollTo({top:yo,behavior:"smooth"});
-    if(!w) location.href=url;
+    // sem nova aba (navegador do Instagram/Facebook): espera o pixel enviar o Lead antes de trocar de página
+    if(!w) setTimeout(()=>{ location.href=url; },700);
     return; }
   if(b.id==="novoOrc"){ E=NOVO(); MIDIAS=[]; estadoRota="incompleto"; try{ localStorage.removeItem("pita_orcamento_v2"); }catch(e){} render(); return; }
   if(b.id==="copiar"){ const txt=montarResumo();
